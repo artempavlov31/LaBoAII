@@ -12,7 +12,7 @@ void generateMatrix(int** matrix, int N) {
             matrix[i][j] = rand() % 2;
             matrix[j][i] = matrix[i][j];
         }
-        matrix[i][i] = 0;
+        matrix[i][i] = rand() % 2;
     }
 }
 
@@ -22,7 +22,7 @@ void generatesecondMatrix(int** matrix, int N2) {
             matrix[i][j] = rand() % 2;
             matrix[j][i] = matrix[i][j];
         }
-        matrix[i][i] = 0;
+        matrix[i][i] = rand() % 2;
     }
 }
 
@@ -84,16 +84,24 @@ int** identifyVertices(int** matrix, int N, int u, int v) {
 
         newI++;
     }
-
+    if (matrix[u][u] == 1 || matrix[v][v] == 1 || matrix[u][v] == 1) {
+        newMatrix[z][z] = 1;
+    }
     return newMatrix;
 }
 int** contractEdge(int** matrix, int N, int u, int v){
     if (matrix[u][v] != 1) {
         return NULL;
     }
-    return identifyVertices(matrix, N, u, v);
-}
+    int** newMatrix = identifyVertices(matrix, N, u, v);
 
+    if (newMatrix != NULL) {
+        int z = N - 2;
+        newMatrix[z][z] = matrix[u][u] || matrix[v][v];
+    }
+
+    return newMatrix;
+}
 
 int** splitVertex(int** matrix, int N, int u) {
     int newN = N + 1;
@@ -164,8 +172,8 @@ int main() {
     printf("Введите количество вершин 2 графа: ");
     scanf("%d", &N2);
 
-    if (N < 2 || N2 < 2) {
-        printf("Ошибка: в каждом графе должно быть минимум 2 вершины.\n");
+    if (N < 3 || N2 < 3   ) {
+        printf("Ошибка: в каждом графе должно быть минимум 3 вершины.\n");
         return 1;
     }
 

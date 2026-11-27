@@ -125,37 +125,20 @@ int** splitVertex(int** matrix, int N, int u) {
         }
     }
 
-    int count = 0;
-
     for (int i = 0; i < N; i++) {
-        if (i == u) {
-            continue;
-        }
-
         for (int j = 0; j < N; j++) {
-            if (j == u) {
-                continue;
-            }
-
             newMatrix[i][j] = matrix[i][j];
-        }
-
-        if (matrix[u][i] == 1) {
-            if (count % 2 == 0) {
-                newMatrix[u][i] = 1;
-                newMatrix[i][u] = 1;
-            }
-            else {
-                newMatrix[N][i] = 1;
-                newMatrix[i][N] = 1;
-            }
-
-            count++;
         }
     }
 
-    newMatrix[u][N] = 1;
-    newMatrix[N][u] = 1;
+    for (int i = 0; i < N; i++) {
+        if (i != u) {
+            newMatrix[N][i] = matrix[u][i];
+            newMatrix[i][N] = matrix[i][u];
+        }
+    }
+
+    newMatrix[N][N] = matrix[u][u];
 
     return newMatrix;
 }

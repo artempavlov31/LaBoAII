@@ -1,106 +1,100 @@
-#include <ctype.h>
-#include <errno.h>
-#include <stdint.h>
+
+#define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <time.h>
+#include <locale.h>
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
-
-static size_t read_vertex_count(void)
-{
-    char input[64];
-    char *end;
-
-    fputs("Введите количество вершин: ", stdout);
-    fflush(stdout);
-    if (fgets(input, sizeof input, stdin) == NULL ||
-        (strchr(input, '\n') == NULL && !feof(stdin))) {
-        return 0;
+void generateMatrix(int** matrix, int N) {
+    for (int i = 0; i < N; i++) {
+        for (int j = i + 1; j < N; j++) {
+            matrix[i][j] = rand() % 2;
+            matrix[j][i] = matrix[i][j];
+        }
+        matrix[i][i] = 0;
     }
-
-    errno = 0;
-    long count = strtol(input, &end, 10);
-    if (end == input || errno == ERANGE || count <= 0 || (uintmax_t)count > SIZE_MAX) {
-        return 0;
-    }
-
-    while (isspace((unsigned char)*end)) {
-        ++end;
-    }
-
-    return *end == '\0' ? (size_t)count : 0;
 }
+void DFS(int** matrix, int N, int v, int* visited) {
+    visited[v] = 1;
 
-static void generate_matrix(int *matrix, size_t count)
-{
-    for (size_t row = 0; row < count; ++row) {
-        for (size_t column = row + 1; column < count; ++column) {
-            int edge = rand() % 2;
-            matrix[row * count + column] = edge;
-            matrix[column * count + row] = edge;
+    printf("%d ", v + 1);
+
+    for (int i = 0; i < N; i++) {
+        if (matrix[v][i] == 1 && visited[i] == 0) {
+            DFS(matrix, N, i, visited);
         }
     }
 }
 
-static void print_matrix(const int *matrix, size_t count)
-{
-    puts("Матрица смежности:");
-    for (size_t row = 0; row < count; ++row) {
-        for (size_t column = 0; column < count; ++column) {
-            printf("%d%c", matrix[row * count + column], column + 1 == count ? '\n' : ' ');
+void graphTraversal(int** matrix, int N) {
+    int* visited = (int*)calloc(N, sizeof(int));
+
+    if (visited == NULL) {
+        printf("Ошибка выделения памяти.\n");
+        return;
+    }
+
+    for (int i = 0; i < N; i++) {
+        if (visited[i] == 0) {
+            DFS(matrix, N, i, visited);
         }
     }
+
+    free(visited);
 }
 
-static int run_lab(void)
-{
-    size_t count = read_vertex_count();
-    if (count == 0) {
-        fputs("Введите положительное целое число.\n", stderr);
-        return EXIT_FAILURE;
-    }
 
-    int *matrix;
-    if (count > SIZE_MAX / sizeof *matrix / count) {
-        fputs("Матрица слишком большая.\n", stderr);
-        return EXIT_FAILURE;
-    }
-
-    matrix = calloc(count * count, sizeof *matrix);
-    if (matrix == NULL) {
-        fputs("Не удалось выделить память для матрицы.\n", stderr);
-        return EXIT_FAILURE;
-    }
-
+int main() {
     srand((unsigned int)time(NULL));
-    generate_matrix(matrix, count);
-    print_matrix(matrix, count);
+    setlocale(LC_ALL, ".UTF8");
 
+    int N;
+
+    printf("Введите количество вершин графа: ");
+    scanf("%d", &N);
+
+    if (N < 1) {
+        printf("Ошибка: количество вершин должно быть положительным.\n");
+        return 1;
+    }
+
+    int** matrix = (int**)malloc(N * sizeof(int*));
+
+    if (matrix == NULL) {
+        printf("Ошибка выделения памяти.\n");
+        return 1;
+    }
+
+    for (int i = 0; i < N; i++) {
+        matrix[i] = (int*)malloc(N * sizeof(int));
+
+        if (matrix[i] == NULL) {
+            for (int j = 0; j < i; j++) {
+                free(matrix[j]);
+            }
+            free(matrix);
+            return 1;
+        }
+    }
+
+    generateMatrix(matrix, N);
+
+    printf("Матрица смежности графа:\n");
+
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
+            printf("%d ", matrix[i][j]);
+        }
+        printf("\n");
+    }
+
+    printf("Обход графа в глубину:\n");
+    graphTraversal(matrix, N);
+
+    for (int i = 0; i < N; i++) {
+        free(matrix[i]);
+    }
     free(matrix);
-    return EXIT_SUCCESS;
-}
 
-int main(void)
-{
-#ifdef _WIN32
-    UINT original_code_page = GetConsoleOutputCP();
-    if (original_code_page != 0) {
-        SetConsoleOutputCP(CP_UTF8);
-    }
-#endif
-
-    int result = run_lab();
-
-#ifdef _WIN32
-    if (original_code_page != 0) {
-        fflush(stdout);
-        fflush(stderr);
-        SetConsoleOutputCP(original_code_page);
-    }
-#endif
-    return result;
+    return 0;
 }

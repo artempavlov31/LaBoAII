@@ -1,0 +1,37 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\PSU\\L\u0026BoAII\\laba7\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{D35C6E3D-EFB3-407C-B9AB-8E1F8FF2657D}|laba7\\laba7.vcxproj|D:\\PSU\\L\u0026BoAII\\laba7\\laba7\\laba7.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{D35C6E3D-EFB3-407C-B9AB-8E1F8FF2657D}|laba7\\laba7.vcxproj|solutionrelative:laba7\\laba7.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "laba7.cpp",
+              "DocumentMoniker": "D:\\PSU\\L\u0026BoAII\\laba7\\laba7\\laba7.cpp",
+              "RelativeDocumentMoniker": "laba7\\laba7.cpp",
+              "ToolTip": "D:\\PSU\\L\u0026BoAII\\laba7\\laba7\\laba7.cpp",
+              "RelativeToolTip": "laba7\\laba7.cpp",
+              "ViewState": "AgIAADQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-02T09:20:28.073Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

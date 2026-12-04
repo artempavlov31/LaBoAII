@@ -5,10 +5,10 @@
 #include <time.h>
 #include <locale.h>
 
-void generateMatrix(int** matrix, int N) {
+void generateMatrix(int** matrix, int N, int probability) {
     for (int i = 0; i < N; i++) {
         for (int j = i + 1; j < N; j++) {
-            matrix[i][j] = rand() % 2;
+            matrix[i][j] = (rand() %100 < probability);
             matrix[j][i] = matrix[i][j];
         }
         matrix[i][i] = 0;
@@ -49,12 +49,21 @@ int main() {
     setlocale(LC_ALL, ".UTF8");
 
     int N;
-
+    int probability;
+    int start_point;
     printf("Введите количество вершин графа: ");
     scanf("%d", &N);
 
     if (N < 1) {
         printf("Ошибка: количество вершин должно быть положительным.\n");
+        return 1;
+    }
+    
+    printf("Введите вероятность наличия ребра (0-100): ");
+    scanf("%d", &probability);
+
+    if (probability < 0 || probability > 100) {
+        printf("Ошибка: вероятность должна быть в диапазоне от 0 до 100.\n");
         return 1;
     }
 
@@ -77,7 +86,7 @@ int main() {
         }
     }
 
-    generateMatrix(matrix, N);
+    generateMatrix(matrix, N, probability);
 
     printf("Матрица смежности графа:\n");
 

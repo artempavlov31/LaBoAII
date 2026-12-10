@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <time.h>
 #include <locale.h>
+#include <queue>
+
 
 void generateMatrix(int** matrix, int N) {
     for (int i = 0; i < N; i++) {
@@ -13,6 +15,44 @@ void generateMatrix(int** matrix, int N) {
         }
         matrix[i][i] = 0;
     }
+}
+
+void BFS(int** matrix, int N, int start, int* visited) {
+    std::queue<int> q;
+
+    q.push(start);
+    visited[start] = 1;
+
+    while (!q.empty()) {
+        int v = q.front();
+        q.pop();
+
+        printf("%d ", v + 1);
+
+        for (int i = 0; i < N; i++) {
+            if (matrix[v][i] == 1 && visited[i] == 0) {
+                q.push(i);
+                visited[i] = 1;
+            }
+        }
+    }
+}
+
+void graphTraversal(int** matrix, int N) {
+    int* visited = (int*)calloc(N, sizeof(int));
+
+    if (visited == NULL) {
+        printf("Ошибка выделения памяти.\n");
+        return;
+    }
+
+    for (int i = 0; i < N; i++) {
+        if (visited[i] == 0) {
+            BFS(matrix, N, i, visited);
+        }
+    }
+
+    free(visited);
 }
 
 int main() {
@@ -58,6 +98,11 @@ int main() {
         }
         printf("\n");
     }
+
+    printf("Обход графа в ширину:\n");
+    graphTraversal(matrix, N);
+
+    printf("\n");
 
     for (int i = 0; i < N; i++) {
         free(matrix[i]);

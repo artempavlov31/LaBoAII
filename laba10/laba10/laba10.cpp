@@ -1,17 +1,31 @@
-﻿#define _CRT_SECURE_NO_WARNINGS
+﻿
+#define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include <locale.h>
 #include <queue>
 
-void generateMatrix(int** matrix, int N) {
-    for (int i = 0; i < N; i++) {
-        for (int j = i + 1; j < N; j++) {
+void generateUndirectedMatrix(int** matrix, int N1) {
+    for (int i = 0; i < N1; i++) {
+        for (int j = i + 1; j < N1; j++) {
             matrix[i][j] = rand() % 2;
             matrix[j][i] = matrix[i][j];
         }
         matrix[i][i] = 0;
+    }
+}
+
+void generateDirectedMatrix(int** matrix, int N2) {
+    for (int i = 0; i < N2; i++) {
+        for (int j = 0; j < N2; j++) {
+            if (i == j) {
+                matrix[i][j] = 0;
+            }
+            else {
+                matrix[i][j] = rand() % 2;
+            }
+        }
     }
 }
 
@@ -61,25 +75,27 @@ int main() {
     srand((unsigned int)time(NULL));
     setlocale(LC_ALL, ".UTF8");
 
-    int N;
+    int N1;
+    int N2;
+    int start_point;
 
-    printf("Введите количество вершин графа: ");
-    scanf("%d", &N);
+    printf("Введите количество вершин неориентированного графа: ");
+    scanf("%d", &N1);
 
-    if (N < 1) {
+    if (N1 < 1) {
         printf("Ошибка: количество вершин должно быть положительным.\n");
         return 1;
     }
 
-    int** matrix = (int**)malloc(N * sizeof(int*));
+    int** matrix = (int**)malloc(N1 * sizeof(int*));
 
     if (matrix == NULL) {
         printf("Ошибка выделения памяти.\n");
         return 1;
     }
 
-    for (int i = 0; i < N; i++) {
-        matrix[i] = (int*)malloc(N * sizeof(int));
+    for (int i = 0; i < N1; i++) {
+        matrix[i] = (int*)malloc(N1 * sizeof(int));
 
         if (matrix[i] == NULL) {
             for (int j = 0; j < i; j++) {
@@ -90,36 +106,118 @@ int main() {
         }
     }
 
-    generateMatrix(matrix, N);
+    generateUndirectedMatrix(matrix, N1);
 
-    printf("Матрица смежности графа:\n");
+    printf("Матрица смежности неориентированного графа:\n");
 
-    for (int i = 0; i < N; i++) {
-        for (int j = 0; j < N; j++) {
+    for (int i = 0; i < N1; i++) {
+        for (int j = 0; j < N1; j++) {
             printf("%d ", matrix[i][j]);
         }
         printf("\n");
     }
 
-    int start_point;
-    printf("Введите начальную вершину (от 1 до %d): ", N);
+    printf("Введите начальную вершину (от 1 до %d): ", N1);
     scanf("%d", &start_point);
 
-    if (start_point < 1 || start_point > N) {
-        printf("Ошибка: вершина должна быть в диапазоне от 1 до %d.\n", N);
-        for (int i = 0; i < N; i++) {
+    if (start_point < 1 || start_point > N1) {
+        printf("Ошибка: вершина должна быть в диапазоне от 1 до %d.\n", N1);
+
+        for (int i = 0; i < N1; i++) {
             free(matrix[i]);
         }
         free(matrix);
         return 1;
     }
 
-    graphDistances(matrix, N, start_point);
+    printf("Поиск расстояния в неориентированном графе:\n");
+    graphDistances(matrix, N1, start_point);
 
-    for (int i = 0; i < N; i++) {
+    printf("\nВведите количество вершин ориентированного графа: ");
+    scanf("%d", &N2);
+
+    if (N2 < 1) {
+        printf("Ошибка: количество вершин должно быть положительным.\n");
+
+        for (int i = 0; i < N1; i++) {
+            free(matrix[i]);
+        }
+        free(matrix);
+        return 1;
+    }
+
+    int** matrix2 = (int**)malloc(N2 * sizeof(int*));
+
+    if (matrix2 == NULL) {
+        printf("Ошибка выделения памяти.\n");
+
+        for (int i = 0; i < N1; i++) {
+            free(matrix[i]);
+        }
+        free(matrix);
+        return 1;
+    }
+
+    for (int i = 0; i < N2; i++) {
+        matrix2[i] = (int*)malloc(N2 * sizeof(int));
+
+        if (matrix2[i] == NULL) {
+            for (int j = 0; j < i; j++) {
+                free(matrix2[j]);
+            }
+            free(matrix2);
+
+            for (int j = 0; j < N1; j++) {
+                free(matrix[j]);
+            }
+            free(matrix);
+
+            return 1;
+        }
+    }
+
+    generateDirectedMatrix(matrix2, N2);
+
+    printf("Матрица смежности ориентированного графа:\n");
+
+    for (int i = 0; i < N2; i++) {
+        for (int j = 0; j < N2; j++) {
+            printf("%d ", matrix2[i][j]);
+        }
+        printf("\n");
+    }
+
+    printf("Введите начальную вершину (от 1 до %d): ", N2);
+    scanf("%d", &start_point);
+
+    if (start_point < 1 || start_point > N2) {
+        printf("Ошибка: вершина должна быть в диапазоне от 1 до %d.\n", N2);
+
+        for (int i = 0; i < N1; i++) {
+            free(matrix[i]);
+        }
+        free(matrix);
+
+        for (int i = 0; i < N2; i++) {
+            free(matrix2[i]);
+        }
+        free(matrix2);
+
+        return 1;
+    }
+
+    printf("Поиск расстояния в ориентированном графе:\n");
+    graphDistances(matrix2, N2, start_point);
+
+    for (int i = 0; i < N1; i++) {
         free(matrix[i]);
     }
     free(matrix);
+
+    for (int i = 0; i < N2; i++) {
+        free(matrix2[i]);
+    }
+    free(matrix2);
 
     return 0;
 }

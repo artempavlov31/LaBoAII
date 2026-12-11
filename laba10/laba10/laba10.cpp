@@ -6,9 +6,9 @@
 #include <locale.h>
 #include <queue>
 
-void generateUndirectedMatrix(int** matrix, int N1) {
-    for (int i = 0; i < N1; i++) {
-        for (int j = i + 1; j < N1; j++) {
+void generateUndirectedMatrix(int** matrix, int N) {
+    for (int i = 0; i < N; i++) {
+        for (int j = i + 1; j < N; j++) {
             matrix[i][j] = rand() % 2;
             matrix[j][i] = matrix[i][j];
         }
@@ -16,14 +16,27 @@ void generateUndirectedMatrix(int** matrix, int N1) {
     }
 }
 
-void generateDirectedMatrix(int** matrix, int N2) {
-    for (int i = 0; i < N2; i++) {
-        for (int j = 0; j < N2; j++) {
+void generateDirectedMatrix(int** matrix, int N) {
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
             if (i == j) {
                 matrix[i][j] = 0;
             }
             else {
                 matrix[i][j] = rand() % 2;
+            }
+        }
+    }
+}
+
+void generateWeightedDirectedMatrix(int** matrix, int N) {
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
+            if (i == j) {
+                matrix[i][j] = 0;
+            }
+            else {
+                matrix[i][j] = rand() % 11;
             }
         }
     }
@@ -40,9 +53,9 @@ void BFSD(int** matrix, int N, int start, int* dist) {
         q.pop();
 
         for (int i = 0; i < N; i++) {
-            if (matrix[v][i] == 1 && dist[i] == -1) {
+            if (matrix[v][i] > 0 && dist[i] == -1) {
                 q.push(i);
-                dist[i] = dist[v] + 1;
+                dist[i] = dist[v] + matrix[v][i];
             }
         }
     }
@@ -70,7 +83,6 @@ void graphDistances(int** matrix, int N, int start_point) {
 
     free(dist);
 }
-
 
 void graphRadiusAndDiameter(int** matrix, int N) {
     int* dist = (int*)malloc(N * sizeof(int));
@@ -151,8 +163,7 @@ int main() {
     srand((unsigned int)time(NULL));
     setlocale(LC_ALL, ".UTF8");
 
-    int N1;
-    int N2;
+    int N1, N2, N3;
     int start_point;
 
     printf("Введите количество вершин неориентированного графа: ");
@@ -197,8 +208,7 @@ int main() {
     scanf("%d", &start_point);
 
     if (start_point < 1 || start_point > N1) {
-        printf("Ошибка: вершина должна быть в диапазоне от 1 до %d.\n", N1);
-
+        printf("Ошибка: неверная начальная вершина.\n");
         for (int i = 0; i < N1; i++) {
             free(matrix[i]);
         }
@@ -217,7 +227,6 @@ int main() {
 
     if (N2 < 1) {
         printf("Ошибка: количество вершин должно быть положительным.\n");
-
         for (int i = 0; i < N1; i++) {
             free(matrix[i]);
         }
@@ -229,7 +238,6 @@ int main() {
 
     if (matrix2 == NULL) {
         printf("Ошибка выделения памяти.\n");
-
         for (int i = 0; i < N1; i++) {
             free(matrix[i]);
         }
@@ -250,7 +258,6 @@ int main() {
                 free(matrix[j]);
             }
             free(matrix);
-
             return 1;
         }
     }
@@ -270,7 +277,7 @@ int main() {
     scanf("%d", &start_point);
 
     if (start_point < 1 || start_point > N2) {
-        printf("Ошибка: вершина должна быть в диапазоне от 1 до %d.\n", N2);
+        printf("Ошибка: неверная начальная вершина.\n");
 
         for (int i = 0; i < N1; i++) {
             free(matrix[i]);
@@ -291,6 +298,104 @@ int main() {
     printf("\nРасчет радиуса и диаметра ориентированного графа:\n");
     graphRadiusAndDiameter(matrix2, N2);
 
+    printf("\nВведите количество вершин ориентированного взвешенного графа: ");
+    scanf("%d", &N3);
+
+    if (N3 < 1) {
+        printf("Ошибка: количество вершин должно быть положительным.\n");
+
+        for (int i = 0; i < N1; i++) {
+            free(matrix[i]);
+        }
+        free(matrix);
+
+        for (int i = 0; i < N2; i++) {
+            free(matrix2[i]);
+        }
+        free(matrix2);
+
+        return 1;
+    }
+
+    int** matrix3 = (int**)malloc(N3 * sizeof(int*));
+
+    if (matrix3 == NULL) {
+        printf("Ошибка выделения памяти.\n");
+
+        for (int i = 0; i < N1; i++) {
+            free(matrix[i]);
+        }
+        free(matrix);
+
+        for (int i = 0; i < N2; i++) {
+            free(matrix2[i]);
+        }
+        free(matrix2);
+
+        return 1;
+    }
+
+    for (int i = 0; i < N3; i++) {
+        matrix3[i] = (int*)malloc(N3 * sizeof(int));
+
+        if (matrix3[i] == NULL) {
+            for (int j = 0; j < i; j++) {
+                free(matrix3[j]);
+            }
+            free(matrix3);
+
+            for (int j = 0; j < N1; j++) {
+                free(matrix[j]);
+            }
+            free(matrix);
+
+            for (int j = 0; j < N2; j++) {
+                free(matrix2[j]);
+            }
+            free(matrix2);
+
+            return 1;
+        }
+    }
+
+    generateWeightedDirectedMatrix(matrix3, N3);
+
+    printf("\nМатрица смежности ориентированного взвешенного графа:\n");
+
+    for (int i = 0; i < N3; i++) {
+        for (int j = 0; j < N3; j++) {
+            printf("%d ", matrix3[i][j]);
+        }
+        printf("\n");
+    }
+
+    printf("Введите начальную вершину (от 1 до %d): ", N3);
+    scanf("%d", &start_point);
+
+    if (start_point < 1 || start_point > N3) {
+        printf("Ошибка: неверная начальная вершина.\n");
+
+        for (int i = 0; i < N1; i++) {
+            free(matrix[i]);
+        }
+        free(matrix);
+
+        for (int i = 0; i < N2; i++) {
+            free(matrix2[i]);
+        }
+        free(matrix2);
+
+        for (int i = 0; i < N3; i++) {
+            free(matrix3[i]);
+        }
+        free(matrix3);
+
+        return 1;
+    }
+
+    printf("\nПоиск расстояния в ориентированном взвешенном графе:\n");
+    graphDistances(matrix3, N3, start_point);
+
     for (int i = 0; i < N1; i++) {
         free(matrix[i]);
     }
@@ -300,6 +405,11 @@ int main() {
         free(matrix2[i]);
     }
     free(matrix2);
+
+    for (int i = 0; i < N3; i++) {
+        free(matrix3[i]);
+    }
+    free(matrix3);
 
     return 0;
 }

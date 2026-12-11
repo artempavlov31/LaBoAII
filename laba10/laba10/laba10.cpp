@@ -71,6 +71,58 @@ void graphDistances(int** matrix, int N, int start_point) {
     free(dist);
 }
 
+void graphRadiusAndDiameter(int** matrix, int N) {
+    int* dist = (int*)malloc(N * sizeof(int));
+
+    if (dist == NULL) {
+        printf("Ошибка выделения памяти.\n");
+        return;
+    }
+
+    int radius = -1;
+    int diameter = 0;
+
+    for (int start = 0; start < N; start++) {
+
+        for (int i = 0; i < N; i++) {
+            dist[i] = -1;
+        }
+
+        BFSD(matrix, N, start, dist);
+
+        int eccentricity = 0;
+
+        for (int i = 0; i < N; i++) {
+            if (dist[i] == -1) {
+                printf("Граф несвязный или не является сильно связным.\n");
+                printf("Радиус и диаметр не определены.\n");
+
+                free(dist);
+                return;
+            }
+
+            if (dist[i] > eccentricity) {
+                eccentricity = dist[i];
+            }
+        }
+
+        printf("Эксцентриситет вершины %d: %d\n", start + 1, eccentricity);
+
+        if (radius == -1 || eccentricity < radius) {
+            radius = eccentricity;
+        }
+
+        if (eccentricity > diameter) {
+            diameter = eccentricity;
+        }
+    }
+
+    printf("Радиус графа: %d\n", radius);
+    printf("Диаметр графа: %d\n", diameter);
+
+    free(dist);
+}
+
 int main() {
     srand((unsigned int)time(NULL));
     setlocale(LC_ALL, ".UTF8");
@@ -108,7 +160,7 @@ int main() {
 
     generateUndirectedMatrix(matrix, N1);
 
-    printf("Матрица смежности неориентированного графа:\n");
+    printf("\nМатрица смежности неориентированного графа:\n");
 
     for (int i = 0; i < N1; i++) {
         for (int j = 0; j < N1; j++) {
@@ -130,8 +182,11 @@ int main() {
         return 1;
     }
 
-    printf("Поиск расстояния в неориентированном графе:\n");
+    printf("\nПоиск расстояния в неориентированном графе:\n");
     graphDistances(matrix, N1, start_point);
+
+    printf("\nРасчет радиуса и диаметра неориентированного графа:\n");
+    graphRadiusAndDiameter(matrix, N1);
 
     printf("\nВведите количество вершин ориентированного графа: ");
     scanf("%d", &N2);
@@ -178,7 +233,7 @@ int main() {
 
     generateDirectedMatrix(matrix2, N2);
 
-    printf("Матрица смежности ориентированного графа:\n");
+    printf("\nМатрица смежности ориентированного графа:\n");
 
     for (int i = 0; i < N2; i++) {
         for (int j = 0; j < N2; j++) {
@@ -206,8 +261,11 @@ int main() {
         return 1;
     }
 
-    printf("Поиск расстояния в ориентированном графе:\n");
+    printf("\nПоиск расстояния в ориентированном графе:\n");
     graphDistances(matrix2, N2, start_point);
+
+    printf("\nРасчет радиуса и диаметра ориентированного графа:\n");
+    graphRadiusAndDiameter(matrix2, N2);
 
     for (int i = 0; i < N1; i++) {
         free(matrix[i]);

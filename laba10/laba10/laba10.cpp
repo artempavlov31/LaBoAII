@@ -71,11 +71,15 @@ void graphDistances(int** matrix, int N, int start_point) {
     free(dist);
 }
 
+
 void graphRadiusAndDiameter(int** matrix, int N) {
     int* dist = (int*)malloc(N * sizeof(int));
+    int* eccentricities = (int*)malloc(N * sizeof(int));
 
-    if (dist == NULL) {
+    if (dist == NULL || eccentricities == NULL) {
         printf("Ошибка выделения памяти.\n");
+        free(dist);
+        free(eccentricities);
         return;
     }
 
@@ -83,7 +87,6 @@ void graphRadiusAndDiameter(int** matrix, int N) {
     int diameter = 0;
 
     for (int start = 0; start < N; start++) {
-
         for (int i = 0; i < N; i++) {
             dist[i] = -1;
         }
@@ -98,6 +101,7 @@ void graphRadiusAndDiameter(int** matrix, int N) {
                 printf("Радиус и диаметр не определены.\n");
 
                 free(dist);
+                free(eccentricities);
                 return;
             }
 
@@ -106,7 +110,10 @@ void graphRadiusAndDiameter(int** matrix, int N) {
             }
         }
 
-        printf("Эксцентриситет вершины %d: %d\n", start + 1, eccentricity);
+        eccentricities[start] = eccentricity;
+
+        printf("Эксцентриситет вершины %d: %d\n",
+            start + 1, eccentricity);
 
         if (radius == -1 || eccentricity < radius) {
             radius = eccentricity;
@@ -120,7 +127,24 @@ void graphRadiusAndDiameter(int** matrix, int N) {
     printf("Радиус графа: %d\n", radius);
     printf("Диаметр графа: %d\n", diameter);
 
+    printf("Центральные вершины: ");
+    for (int i = 0; i < N; i++) {
+        if (eccentricities[i] == radius) {
+            printf("%d ", i + 1);
+        }
+    }
+
+    printf("\nПериферийные вершины: ");
+    for (int i = 0; i < N; i++) {
+        if (eccentricities[i] == diameter) {
+            printf("%d ", i + 1);
+        }
+    }
+
+    printf("\n");
+
     free(dist);
+    free(eccentricities);
 }
 
 int main() {

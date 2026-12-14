@@ -169,131 +169,488 @@ int readInt(const char* message, int* value){
     *value = (int)num;
     return 1;
 }
+int** createMaze(int rows, int cols) {
+    int** maze = (int**)malloc(rows * sizeof(int*));
+
+    if (maze == NULL) {
+        return NULL;
+    }
+
+    for (int i = 0; i < rows; i++) {
+        maze[i] = (int*)malloc(cols * sizeof(int));
+
+        if (maze[i] == NULL) {
+            for (int j = 0; j < i; j++) {
+                free(maze[j]);
+            }
+
+            free(maze);
+            return NULL;
+        }
+    }
+
+    return maze;
+}
+void freeMaze(int** maze, int rows) {
+    if (maze == NULL) {
+        return;
+    }
+
+    for (int i = 0; i < rows; i++) {
+        free(maze[i]);
+    }
+
+    free(maze);
+}
+int loadMazeFromFile(int*** maze, int* rows, int* cols) {
+
+    FILE* file = fopen("maze.txt", "r");
+
+    if (file == NULL) {
+        printf("Не удалось открыть файл maze.txt.\n");
+        return 0;
+    }
+
+    if (fscanf(file, "%d %d", rows, cols) != 2 ||
+        *rows <= 0 || *rows > 100 ||
+        *cols <= 0 || *cols > 100) {
+
+        printf("Ошибка формата файла.\n");
+        fclose(file);
+        return 0;
+    }
+
+    *maze = createMaze(*rows, *cols);
+
+    if (*maze == NULL) {
+        fclose(file);
+        return -2;
+    }
+
+    for (int i = 0; i < *rows; i++) {
+        for (int j = 0; j < *cols; j++) {
+
+            if (fscanf(file, "%d", &(*maze)[i][j]) != 1 ||
+                ((*maze)[i][j] != 0 && (*maze)[i][j] != 1)) {
+
+                printf("Ошибка данных в файле.\n");
+
+                freeMaze(*maze, *rows);
+                *maze = NULL;
+
+                fclose(file);
+                return 0;
+            }
+        }
+    }
+
+    fclose(file);
+
+    return 1;
+}
+int saveMazeToFile(int** maze, int rows, int cols) {
+    FILE* file = fopen("maze.txt", "w");
+
+    if (file == NULL) {
+        printf("Не удалось создать файл maze.txt.\n");
+        return 0;
+    }
+
+    fprintf(file, "%d %d\n", rows, cols);
+
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++) {
+            fprintf(file, "%d ", maze[i][j]);
+        }
+        fprintf(file, "\n");
+    }
+
+    fclose(file);
+
+    printf("Лабиринт сохранён в maze.txt.\n");
+    return 1;
+}
+void saveResults(int** maze, int rows, int cols,
+                 int startRow, int startCol,
+                 int finishRow, int finishCol,
+                 int pathResult, int pathLength,
+                 double executionTime) {
+
+    FILE* file = fopen("result.txt", "w");
+
+    if (file == NULL) {
+        printf("Не удалось создать файл result.txt.\n");
+        return;
+    }
+
+    fprintf(file, "РЕЗУЛЬТАТЫ РАБОТЫ ПРОГРАММЫ\n\n");
+
+    fprintf(file, "Размер лабиринта: %d x %d\n", rows, cols);
+
+    fprintf(file, "Начальная позиция: (%d, %d)\n",
+            startRow + 1, startCol + 1);
+
+    fprintf(file, "Конечная позиция: (%d, %d)\n\n",
+            finishRow + 1, finishCol + 1);
+
+    fprintf(file, "ЛАБИРИНТ:\n");
+
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++) {
+
+            if (i == startRow && j == startCol) {
+                fprintf(file, "S ");
+            }
+            else if (i == finishRow && j == finishCol) {
+                fprintf(file, "F ");
+            }
+            else if (maze[i][j] == 2) {
+                fprintf(file, "* ");
+            }
+            else {
+                fprintf(file, "%d ", maze[i][j]);
+            }
+        }
+
+        fprintf(file, "\n");
+    }
+
+    fprintf(file, "\n");
+
+    if (pathResult == 1) {
+        fprintf(file, "Длина найденного пути: %d шагов\n", pathLength);
+    }
+    else if (pathResult == 0) {
+        fprintf(file, "Путь не найден.\n");
+    }
+    else {
+        fprintf(file, "Ошибка выполнения алгоритма.\n");
+    }
+
+    fprintf(file, "Время выполнения: %.6f мс\n", executionTime);
+
+    fclose(file);
+
+    printf("Результаты сохранены в result.txt.\n");
+}
 
 
-int main(){
+int main() {
     setlocale(LC_ALL, ".UTF-8");
     srand(time(NULL));
-    int rows, cols;
-    int startRow, startCol, finishRow, finishCol;
-    int wallProbability;
-    int choice;
-    while (1){
-        printf("\n===== АЛГОРИТМ ПОИСКА ПУТЕЙ В ЛАБИРИНТЕ (ВОЛНОВОЙ) =====\n");
+
+    while (1) {
+        int rows = 0, cols = 0;
+        int startRow, startCol, finishRow, finishCol;
+        int wallProbability;
+        int choice, inputMethod;
+        int result;
+        int** maze = NULL;
+
+        printf("\n===== АЛГОРИТМ ПОИСКА ПУТЕЙ В ЛАБИРИНТЕ =====\n");
         printf("1. Создать лабиринт\n");
         printf("-1. Выход\n");
-        int result = readInt("Ваш выбор: ", &choice);
+
+        result = readInt("Ваш выбор: ", &choice);
+
         if (result == -1) {
             printf("Выход из программы.\n");
             return 0;
         }
-        else if (result ==0 || (choice != 1 && choice != -1)){
+
+        if (result == 0 || choice != 1) {
             printf("Ошибка: введите 1 или -1.\n");
             continue;
         }
-        
-        result = readInt("Введите количество строк (от 1 до 100): ", &rows);
-        if (result==0 || rows <=0 || rows > 100 || result == -1){
-            printf("Ошибка: введите полоижительное целое число.\n");
+
+        printf("\n===== СПОСОБ ЗАДАНИЯ ЛАБИРИНТА =====\n");
+        printf("1. Случайная генерация\n");
+        printf("2. Ручной ввод с клавиатуры\n");
+        printf("3. Загрузка из файла\n");
+        printf("-1. Выход\n");
+
+        result = readInt("Выберите способ: ", &inputMethod);
+
+        if (result == -1) {
+            printf("Выход из программы.\n");
+            return 0;
+        }
+
+        if (result == 0 || inputMethod < 1 || inputMethod > 3) {
+            printf("Ошибка: выберите вариант от 1 до 3.\n");
             continue;
         }
-        result = readInt("Введите количество столбцов (от 1 до 100): ", &cols);
-        if (result==0 || cols <=0 || cols > 100 || result == -1){
-            printf("Ошибка: введите полоижительное целое число.\n");
-            continue;
-        }
-        result = readInt("Введите вероятность появления стены (от 0 до 100): ", &wallProbability);
-        if (result==0 || wallProbability < 0 || wallProbability > 100 || result == -1){
-            printf("Ошибка: введите целое число от 0 до 100.\n");
-            continue;
-        }
-        result = readInt("Введите начальную строку:", &startRow);
-        if (result==0 || startRow <=0 || startRow > rows || result == -1){
-            printf("Ошибка: введите полоижительное целое число.\n");
-            continue;
-        }
-        result = readInt("Введите начальный столбец:", &startCol);
-        if (result==0 || startCol <=0 || startCol > cols || result == -1){
-            printf("Ошибка: введите полоижительное целое число.\n");
-            continue;
-        }
-        result = readInt("Введите конечную строку:", &finishRow);
 
-        if (result==0 || finishRow <=0 || finishRow > rows || result == -1){
-            printf("Ошибка: введите полоижительное целое число.\n");
-            continue;
-        }
-        result = readInt("Введите конечный столбец:", &finishCol);
-        if (result==0 || finishCol <=0 || finishCol > cols || result == -1){
-            printf("Ошибка: введите полоижительное целое число.\n");
-            continue;
-        }
-    
-    startRow--;
-    startCol--;
-    finishRow--;
-    finishCol--;
+        if (inputMethod == 1) {
+            result = readInt("Введите количество строк: ", &rows);
 
-    int** maze = (int**)malloc(rows * sizeof(int*));
-    for (int i = 0; i < rows; i++) {
-        maze[i] = (int*)malloc(cols * sizeof(int));
-    }
-    for (int i = 0; i < rows; i++) {
-        for (int j = 0; j < cols; j++) {
-            maze[i][j] = rand() % 100 < wallProbability ? 1 : 0; 
-        }
-    }
-    maze[startRow][startCol] = 0;
-    maze[finishRow][finishCol] = 0; 
+            if (result == -1) return 0;
 
-    auto startTime = std::chrono::high_resolution_clock::now();
+            if (result == 0 || rows <= 0 || rows > 100) {
+                printf("Ошибка: размер должен быть от 1 до 100.\n");
+                continue;
+            }
 
-int pathLength = waveAlgorithm(
-    maze, rows, cols,
-    startRow, startCol,
-    finishRow, finishCol,
-    &pathLength
-);
+            result = readInt("Введите количество столбцов: ", &cols);
 
-auto endTime = std::chrono::high_resolution_clock::now();
+            if (result == -1) return 0;
 
-double executionTime = std::chrono::duration<double, std::milli>(
-    endTime - startTime
-).count();
+            if (result == 0 || cols <= 0 || cols > 100) {
+                printf("Ошибка: размер должен быть от 1 до 100.\n");
+                continue;
+            }
 
-if (pathLength == -1) {
-    printf("Ошибка выделения памяти для алгоритма.\n");
-}
-else if (pathLength == 0) {
-    printf("Путь не найден.\n");
-}
-else {
-    printf("Длина найденного пути: %d\n", pathLength);
-}
+            result = readInt("Введите вероятность появления стены (0-100): ",
+                             &wallProbability);
 
-printf("Время выполнения алгоритма: %.6f мс\n", executionTime);
-     
+            if (result == -1) return 0;
 
-    printf("Сгенерированный лабиринт:\n");
-    for (int i = 0; i < rows; i++) {
-        for (int j = 0; j < cols; j++) {
-            if (i == startRow && j == startCol) {
-                printf("S ");
-            } else if (i == finishRow && j == finishCol) {
-                printf("F ");
-            } else if (maze[i][j] == 2) {
-                printf("* ");
-            } else {
-                printf("%d ", maze[i][j]);
+            if (result == 0 || wallProbability < 0 || wallProbability > 100) {
+                printf("Ошибка: введите число от 0 до 100.\n");
+                continue;
+            }
+
+            maze = createMaze(rows, cols);
+
+            if (maze == NULL) {
+                printf("Ошибка выделения памяти.\n");
+                continue;
+            }
+
+            for (int i = 0; i < rows; i++) {
+                for (int j = 0; j < cols; j++) {
+                    maze[i][j] = rand() % 100 < wallProbability ? 1 : 0;
+                }
+            }
+
+            if (!saveMazeToFile(maze, rows, cols)) {
+                freeMaze(maze, rows);
+                continue;
             }
         }
-        printf("\n");
+
+        else if (inputMethod == 2) {
+            result = readInt("Введите количество строк: ", &rows);
+
+            if (result == -1) return 0;
+
+            if (result == 0 || rows <= 0 || rows > 100) {
+                printf("Ошибка: размер должен быть от 1 до 100.\n");
+                continue;
+            }
+
+            result = readInt("Введите количество столбцов: ", &cols);
+
+            if (result == -1) return 0;
+
+            if (result == 0 || cols <= 0 || cols > 100) {
+                printf("Ошибка: размер должен быть от 1 до 100.\n");
+                continue;
+            }
+
+            maze = createMaze(rows, cols);
+
+            if (maze == NULL) {
+                printf("Ошибка выделения памяти.\n");
+                continue;
+            }
+
+            printf("\nВведите элементы лабиринта:\n");
+            printf("0 — свободная клетка, 1 — стена.\n");
+
+            for (int i = 0; i < rows; i++) {
+                for (int j = 0; j < cols; j++) {
+                    int value;
+
+                    while (1) {
+                        printf("Элемент [%d][%d]: ", i + 1, j + 1);
+
+                        result = readInt("", &value);
+
+                        if (result == -1) {
+                            freeMaze(maze, rows);
+                            printf("Выход из программы.\n");
+                            return 0;
+                        }
+
+                        if (result == 0 || (value != 0 && value != 1)) {
+                            printf("Ошибка: введите 0 или 1.\n");
+                            continue;
+                        }
+
+                        maze[i][j] = value;
+                        break;
+                    }
+                }
+            }
+
+            if (!saveMazeToFile(maze, rows, cols)) {
+                freeMaze(maze, rows);
+                continue;
+            }
+        }
+
+        else if (inputMethod == 3) {
+            int fileResult = loadMazeFromFile(&maze, &rows, &cols);
+
+            if (fileResult == -2) {
+                printf("Ошибка выделения памяти.\n");
+                continue;
+            }
+
+            if (fileResult == 0) {
+                printf("Не удалось загрузить лабиринт.\n");
+                continue;
+            }
+
+            printf("Лабиринт успешно загружен из maze.txt.\n");
+            printf("Размер лабиринта: %d строк x %d столбцов.\n", rows, cols);
+        }
+
+        result = readInt("Введите начальную строку: ", &startRow);
+
+        if (result == -1) {
+            freeMaze(maze, rows);
+            return 0;
+        }
+
+        if (result == 0 || startRow <= 0 || startRow > rows) {
+            printf("Ошибка координат.\n");
+            freeMaze(maze, rows);
+            continue;
+        }
+
+        result = readInt("Введите начальный столбец: ", &startCol);
+
+        if (result == -1) {
+            freeMaze(maze, rows);
+            return 0;
+        }
+
+        if (result == 0 || startCol <= 0 || startCol > cols) {
+            printf("Ошибка координат.\n");
+            freeMaze(maze, rows);
+            continue;
+        }
+
+        result = readInt("Введите конечную строку: ", &finishRow);
+
+        if (result == -1) {
+            freeMaze(maze, rows);
+            return 0;
+        }
+
+        if (result == 0 || finishRow <= 0 || finishRow > rows) {
+            printf("Ошибка координат.\n");
+            freeMaze(maze, rows);
+            continue;
+        }
+
+        result = readInt("Введите конечный столбец: ", &finishCol);
+
+        if (result == -1) {
+            freeMaze(maze, rows);
+            return 0;
+        }
+
+        if (result == 0 || finishCol <= 0 || finishCol > cols) {
+            printf("Ошибка координат.\n");
+            freeMaze(maze, rows);
+            continue;
+        }
+
+        startRow--;
+        startCol--;
+        finishRow--;
+        finishCol--;
+
+        maze[startRow][startCol] = 0;
+        maze[finishRow][finishCol] = 0;
+
+        int pathLength = -1;
+
+        auto startTime = std::chrono::high_resolution_clock::now();
+
+        int pathResult = waveAlgorithm(
+            maze, rows, cols,
+            startRow, startCol,
+            finishRow, finishCol,
+            &pathLength
+        );
+
+        auto endTime = std::chrono::high_resolution_clock::now();
+
+        double executionTime =
+            std::chrono::duration<double, std::milli>(
+                endTime - startTime
+            ).count();
+
+        if (pathResult == -1) {
+            printf("Ошибка выделения памяти для алгоритма.\n");
+        }
+        else if (pathResult == 0) {
+            printf("Путь не найден.\n");
+        }
+        else {
+            printf("Кратчайший путь найден!\n");
+            printf("Длина пути: %d шагов\n", pathLength);
+        }
+
+        printf("Время выполнения алгоритма: %.6f мс\n", executionTime);
+
+        printf("\nЛабиринт:\n");
+
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                if (i == startRow && j == startCol) {
+                    printf("S ");
+                }
+                else if (i == finishRow && j == finishCol) {
+                    printf("F ");
+                }
+                else if (maze[i][j] == 2) {
+                    printf("* ");
+                }
+                else {
+                    printf("%d ", maze[i][j]);
+                }
+            }
+
+            printf("\n");
+        }
+
+        int saveChoice;
+
+        while (1) {
+            result = readInt(
+                "\nСохранить результаты в result.txt? (1 - да, 0 - нет): ",
+                &saveChoice
+            );
+
+            if (result == -1) {
+                freeMaze(maze, rows);
+                return 0;
+            }
+
+            if (result == 1 && (saveChoice == 0 || saveChoice == 1)) {
+                break;
+            }
+
+            printf("Ошибка: введите 1 или 0.\n");
+        }
+
+        if (saveChoice == 1) {
+            saveResults(
+                maze, rows, cols,
+                startRow, startCol,
+                finishRow, finishCol,
+                pathResult, pathLength,
+                executionTime
+            );
+        }
+
+        freeMaze(maze, rows);
     }
-    
-    for (int i = 0; i < rows; i++) {
-        free(maze[i]);
-    }
-    free(maze);\
-}
-    return 0; 
+
+    return 0;
 }

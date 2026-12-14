@@ -41,13 +41,27 @@ int main(){
     srand(time(NULL));
     int rows, cols;
     int startRow, startCol, finishRow, finishCol;
+    int choice;
     while (1){
-        int result = readInt("Введите количество строк (от 1 до 100): ", &rows);
+        printf("\n===== ГЛАВНОЕ МЕНЮ =====\n");
+        printf("1. Создать лабиринт\n");
+        printf("-1. Выход\n");
+        int result = readInt("Ваш выбор: ", &choice);
         if (result == -1) {
             printf("Выход из программы.\n");
             return 0;
         }
-        if (result==0 || rows <=0){
+        else if (result ==0 || (choice != 1 && choice != -1)){
+            printf("Ошибка: введите 1 или -1.\n");
+            continue;
+        }
+        
+        result = readInt("Введите количество строк (от 1 до 100): ", &rows);
+        if (result == -1) {
+            printf("Выход из программы.\n");
+            return 0;
+        }
+        if (result==0 || rows <=0 || rows > 100){
             printf("Ошибка: введите полоижительное целое число.\n");
             continue;
         }
@@ -56,11 +70,11 @@ int main(){
             printf("Выход из программы.\n");
             return 0;
         }
-        if (result==0 || cols <=0){
+        if (result==0 || cols <=0 || cols > 100){
             printf("Ошибка: введите полоижительное целое число.\n");
             continue;
         }
-        result = readInt("Введите начальную строку (от 1 до %d): ", &startRow);
+        result = readInt("Введите начальную строку:", &startRow);
         if (result == -1) {
             printf("Выход из программы.\n");
             return 0;
@@ -69,7 +83,7 @@ int main(){
             printf("Ошибка: введите полоижительное целое число.\n");
             continue;
         }
-        result = readInt("Введите начальный столбец (от 1 до %d): ", &startCol);
+        result = readInt("Введите начальный столбец:", &startCol);
         if (result == -1) {
             printf("Выход из программы.\n");
             return 0;
@@ -78,7 +92,7 @@ int main(){
             printf("Ошибка: введите полоижительное целое число.\n");
             continue;
         }
-        result = readInt("Введите конечную строку (от 1 до %d): ", &finishRow);
+        result = readInt("Введите конечную строку:", &finishRow);
         if (result == -1) {
             printf("Выход из программы.\n");
             return 0;
@@ -87,7 +101,7 @@ int main(){
             printf("Ошибка: введите полоижительное целое число.\n");
             continue;
         }
-        result = readInt("Введите конечный столбец (от 1 до %d): ", &finishCol);
+        result = readInt("Введите конечный столбец:", &finishCol);
         if (result == -1) {
             printf("Выход из программы.\n");
             return 0;
@@ -96,8 +110,6 @@ int main(){
             printf("Ошибка: введите полоижительное целое число.\n");
             continue;
         }
-        break;
-    }
     
     startRow--;
     startCol--;
@@ -113,6 +125,8 @@ int main(){
             maze[i][j] = rand() % 100 <30 ? 1 : 0; 
         }
     }
+    maze[startRow][startCol] = 0;
+    maze[finishRow][finishCol] = 0; 
     printf("Сгенерированный лабиринт:\n");
     for (int i = 0; i < rows; i++) {
         for (int j = 0; j < cols; j++) {
@@ -130,6 +144,7 @@ int main(){
     for (int i = 0; i < rows; i++) {
         free(maze[i]);
     }
-    free(maze);
-    return 0;
+    free(maze);\
+}
+    return 0; 
 }

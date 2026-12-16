@@ -627,11 +627,6 @@ int main() {
                 &saveChoice
             );
 
-            if (result == -1) {
-                freeMaze(maze, rows);
-                return 0;
-            }
-
             if (result == 1 && (saveChoice == 0 || saveChoice == 1)) {
                 break;
             }

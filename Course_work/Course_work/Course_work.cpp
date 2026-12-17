@@ -9,6 +9,8 @@
 #include <queue>
 #include <utility>
 #include <chrono>
+#include <vector>
+
 
 int waveAlgorithm(int** maze, int rows, int cols,
                   int startRow, int startCol,
@@ -202,6 +204,85 @@ void freeMaze(int** maze, int rows) {
 
     free(maze);
 }
+
+int generatePerfectMaze(int** maze, int rows, int cols) {
+    int logicalRows = (rows + 1) / 2;
+    int logicalCols = (cols + 1) / 2;
+
+    int* visited = (int*)calloc(logicalRows * logicalCols, sizeof(int));
+
+    if (visited == NULL) {
+        return 0;
+    }
+
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++) {
+            maze[i][j] = 1;
+        }
+    }
+
+    std::vector<std::pair<int, int>> stack;
+
+    int startRow = 0;
+    int startCol = 0;
+
+    visited[startRow * logicalCols + startCol] = 1;
+    maze[startRow * 2][startCol * 2] = 0;
+
+    stack.push_back({startRow, startCol});
+
+    int dx[] = {-1, 1, 0, 0};
+    int dy[] = {0, 0, -1, 1};
+
+    while (!stack.empty()) {
+        int currentRow = stack.back().first;
+        int currentCol = stack.back().second;
+
+        int neighbors[4];
+        int neighborCount = 0;
+
+        for (int i = 0; i < 4; i++) {
+            int newRow = currentRow + dx[i];
+            int newCol = currentCol + dy[i];
+
+            if (newRow < 0 || newRow >= logicalRows ||
+                newCol < 0 || newCol >= logicalCols) {
+                continue;
+            }
+
+            int index = newRow * logicalCols + newCol;
+
+            if (visited[index] == 0) {
+                neighbors[neighborCount++] = i;
+            }
+        }
+
+        if (neighborCount == 0) {
+            stack.pop_back();
+            continue;
+        }
+
+        int direction = neighbors[rand() % neighborCount];
+
+        int newRow = currentRow + dx[direction];
+        int newCol = currentCol + dy[direction];
+
+        int wallRow = currentRow * 2 + dx[direction];
+        int wallCol = currentCol * 2 + dy[direction];
+
+        maze[wallRow][wallCol] = 0;
+        maze[newRow * 2][newCol * 2] = 0;
+
+        visited[newRow * logicalCols + newCol] = 1;
+
+        stack.push_back({newRow, newCol});
+    }
+
+    free(visited);
+
+    return 1;
+}
+
 int loadMazeFromFile(int*** maze, int* rows, int* cols) {
 
     FILE* file = fopen("maze.txt", "r");
@@ -342,7 +423,6 @@ int main() {
     while (1) {
         int rows = 0, cols = 0;
         int startRow, startCol, finishRow, finishCol;
-        int wallProbability;
         int choice, inputMethod;
         int result;
         int** maze = NULL;
@@ -400,16 +480,7 @@ int main() {
                 continue;
             }
 
-            result = readInt("Введите вероятность появления стены (0-100): ",
-                             &wallProbability);
-
-            if (result == -1) return 0;
-
-            if (result == 0 || wallProbability < 0 || wallProbability > 100) {
-                printf("Ошибка: введите число от 0 до 100.\n");
-                continue;
-            }
-
+           
             maze = createMaze(rows, cols);
 
             if (maze == NULL) {
@@ -417,12 +488,22 @@ int main() {
                 continue;
             }
 
+            if (!generatePerfectMaze(maze, rows, cols)) {
+                printf("Ошибка выделения памяти для генерации лабиринта.\n");
+                freeMaze(maze, rows);
+                continue;
+            }
+            generatePerfectMaze(maze, rows, cols);
+
+            printf("\nСгенерированный лабиринт:\n");
+
             for (int i = 0; i < rows; i++) {
                 for (int j = 0; j < cols; j++) {
-                    maze[i][j] = rand() % 100 < wallProbability ? 1 : 0;
+                    printf("%d ", maze[i][j]);
                 }
+                printf("\n");
             }
-
+           
             if (!saveMazeToFile(maze, rows, cols)) {
                 freeMaze(maze, rows);
                 continue;

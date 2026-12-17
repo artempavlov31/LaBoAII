@@ -663,6 +663,7 @@ int LoadMazeUi(int*** maze, int* rows, int* cols) {
     }
 }
 
+
 int main() {
     setlocale(LC_ALL, ".UTF-8");
     srand(time(NULL));
@@ -685,7 +686,7 @@ int main() {
             return 0;
         }
 
-        if (result == 0 || choice != 1) {
+        if (result != 1 || choice != 1) {
             printf("Ошибка: введите 1 или -1.\n");
             continue;
         }
@@ -694,16 +695,11 @@ int main() {
         printf("1. Случайная генерация\n");
         printf("2. Ручной ввод с клавиатуры\n");
         printf("3. Загрузка из файла\n");
-        printf("-1. Выход\n");
+        printf("-1. Возврат в меню\n");
 
         result = readInt("Выберите способ: ", &inputMethod);
 
-        if (result == -1) {
-            printf("Выход из программы.\n");
-            return 0;
-        }
-
-        if (result == 0 || inputMethod < 1 || inputMethod > 3) {
+        if (result != 1 || inputMethod < 1 || inputMethod > 3) {
             printf("Ошибка: выберите вариант от 1 до 3.\n");
             continue;
         }
@@ -711,23 +707,18 @@ int main() {
         if (inputMethod == 1) {
             result = readInt("Введите количество строк: ", &rows);
 
-            if (result == -1) return 0;
-
-            if (result == 0 || rows <= 0 || rows > 100) {
+            if (result != 1 || rows <= 0 || rows > 100) {
                 printf("Ошибка: размер должен быть от 1 до 100.\n");
                 continue;
             }
 
             result = readInt("Введите количество столбцов: ", &cols);
 
-            if (result == -1) return 0;
-
-            if (result == 0 || cols <= 0 || cols > 100) {
+            if (result != 1 || cols <= 0 || cols > 100) {
                 printf("Ошибка: размер должен быть от 1 до 100.\n");
                 continue;
             }
 
-           
             maze = createMaze(rows, cols);
 
             if (maze == NULL) {
@@ -740,7 +731,6 @@ int main() {
                 freeMaze(maze, rows);
                 continue;
             }
-            generatePerfectMaze(maze, rows, cols);
 
             printf("\nСгенерированный лабиринт:\n");
 
@@ -750,8 +740,8 @@ int main() {
                 }
                 printf("\n");
             }
-           
-           if (saveMazeUi(maze, rows, cols) == -1) {
+
+            if (saveMazeUi(maze, rows, cols) == -1) {
                 freeMaze(maze, rows);
                 return 0;
             }
@@ -760,18 +750,14 @@ int main() {
         else if (inputMethod == 2) {
             result = readInt("Введите количество строк: ", &rows);
 
-            if (result == -1) return 0;
-
-            if (result == 0 || rows <= 0 || rows > 100) {
+            if (result != 1 || rows <= 0 || rows > 100) {
                 printf("Ошибка: размер должен быть от 1 до 100.\n");
                 continue;
             }
 
             result = readInt("Введите количество столбцов: ", &cols);
 
-            if (result == -1) return 0;
-
-            if (result == 0 || cols <= 0 || cols > 100) {
+            if (result != 1 || cols <= 0 || cols > 100) {
                 printf("Ошибка: размер должен быть от 1 до 100.\n");
                 continue;
             }
@@ -795,13 +781,7 @@ int main() {
 
                         result = readInt("", &value);
 
-                        if (result == -1) {
-                            freeMaze(maze, rows);
-                            printf("Выход из программы.\n");
-                            return 0;
-                        }
-
-                        if (result == 0 || (value != 0 && value != 1)) {
+                        if (result != 1 || (value != 0 && value != 1)) {
                             printf("Ошибка: введите 0 или 1.\n");
                             continue;
                         }
@@ -811,6 +791,7 @@ int main() {
                     }
                 }
             }
+
             printf("\nИсходный лабиринт:\n");
 
             for (int i = 0; i < rows; i++) {
@@ -820,7 +801,7 @@ int main() {
                 printf("\n");
             }
 
-           if (saveMazeUi(maze, rows, cols) == -1) {
+            if (saveMazeUi(maze, rows, cols) == -1) {
                 freeMaze(maze, rows);
                 return 0;
             }
@@ -834,14 +815,15 @@ int main() {
                 continue;
             }
 
-            if (fileResult == 0) {
-                printf("Не удалось загрузить лабиринт.\n");
+            if (fileResult != 1) {
+                printf("Возврат к выбору способа задания лабиринта.\n");
                 continue;
             }
 
-            printf("Лабиринт успешно загружен из maze.txt.\n");
+            printf("Лабиринт успешно загружен.\n");
             printf("Размер лабиринта: %d строк x %d столбцов.\n", rows, cols);
         }
+
         printf("\nИсходный лабиринт:\n");
 
         for (int i = 0; i < rows; i++) {
@@ -850,40 +832,13 @@ int main() {
             }
             printf("\n");
         }
-        result = readInt("Введите начальную строку: ", &startRow);
 
-        if (result == -1) {
-            freeMaze(maze, rows);
-            return 0;
-        }
-
-        if (result == 0 || startRow <= 0 || startRow > rows) {
-            printf("Ошибка координат.\n");
-            freeMaze(maze, rows);
-            continue;
-        }
+        startRow = 0;
+        finishRow = rows - 1;
 
         result = readInt("Введите начальный столбец: ", &startCol);
 
-        if (result == -1) {
-            freeMaze(maze, rows);
-            return 0;
-        }
-
-        if (result == 0 || startCol <= 0 || startCol > cols) {
-            printf("Ошибка координат.\n");
-            freeMaze(maze, rows);
-            continue;
-        }
-
-        result = readInt("Введите конечную строку: ", &finishRow);
-
-        if (result == -1) {
-            freeMaze(maze, rows);
-            return 0;
-        }
-
-        if (result == 0 || finishRow <= 0 || finishRow > rows) {
+        if (result != 1 || startCol <= 0 || startCol > cols) {
             printf("Ошибка координат.\n");
             freeMaze(maze, rows);
             continue;
@@ -891,20 +846,13 @@ int main() {
 
         result = readInt("Введите конечный столбец: ", &finishCol);
 
-        if (result == -1) {
-            freeMaze(maze, rows);
-            return 0;
-        }
-
-        if (result == 0 || finishCol <= 0 || finishCol > cols) {
+        if (result != 1 || finishCol <= 0 || finishCol > cols) {
             printf("Ошибка координат.\n");
             freeMaze(maze, rows);
             continue;
         }
 
-        startRow--;
         startCol--;
-        finishRow--;
         finishCol--;
 
         maze[startRow][startCol] = 0;

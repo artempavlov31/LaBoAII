@@ -329,11 +329,12 @@ int loadMazeFromFile(int*** maze, int* rows, int* cols) {
 
     return 1;
 }
-int saveMazeToFile(int** maze, int rows, int cols) {
-    FILE* file = fopen("maze.txt", "w");
+
+int saveMazeToFile(int** maze, int rows, int cols, const char* filename) {
+    FILE* file = fopen(filename, "w");
 
     if (file == NULL) {
-        printf("Не удалось создать файл maze.txt.\n");
+        printf("Не удалось создать файл.\n");
         return 0;
     }
 
@@ -348,9 +349,130 @@ int saveMazeToFile(int** maze, int rows, int cols) {
 
     fclose(file);
 
-    printf("Лабиринт сохранён в maze.txt.\n");
+    printf("Лабиринт сохранён в файле %s.\n", filename);
     return 1;
 }
+
+int saveMazeUi(int** maze, int rows, int cols) {
+    int choice;
+    int result;
+
+    while (1) {
+        result = readInt(
+            "\nСохранить лабиринт в файл? (1 - да, 0 - нет): ",
+            &choice
+        );
+
+        if (result == -1) {
+            return -1;
+        }
+
+        if (result == 1 && (choice == 0 || choice == 1)) {
+            break;
+        }
+
+        printf("Ошибка: введите 1 или 0.\n");
+    }
+
+    if (choice == 0) {
+        printf("Сохранение отменено.\n");
+        return 0;
+    }
+
+    
+    char name[100];
+    char filename[105];
+
+    while (1) {
+        printf("\n===== СОХРАНЕНИЕ ЛАБИРИНТА =====\n");
+        printf("Введите имя файла без расширения и пути.\n");
+        printf("Например: my_maze, Лабиринт_1, maze-2026\n");
+        printf("Допускаются буквы, цифры, пробел, дефис и подчёркивание.\n");
+        printf("Расширение .txt добавится автоматически.\n");
+        printf("Введите имя: ");
+
+        if (fgets(name, sizeof(name), stdin) == NULL) {
+            return -1;
+        }
+
+        if (strchr(name, '\n') == NULL) {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF);
+            printf("Ошибка: имя слишком длинное.\n");
+            continue;
+        }
+
+        name[strcspn(name, "\n")] = '\0';
+
+        int length = strlen(name);
+
+        if (length >= 4 &&
+            (name[length - 4] == '.') &&
+            (tolower((unsigned char)name[length - 3]) == 't') &&
+            (tolower((unsigned char)name[length - 2]) == 'x') &&
+            (tolower((unsigned char)name[length - 1]) == 't')) {
+            name[length - 4] = '\0';
+            length -= 4;
+        }
+
+        if (length == 0 || length > 95) {
+            printf("Ошибка: имя должно содержать от 1 до 95 символов.\n");
+            continue;
+        }
+
+        if (name[0] == ' ' || name[length - 1] == ' ') {
+            printf("Ошибка: имя не должно начинаться или заканчиваться пробелом.\n");
+            continue;
+        }
+
+        int invalid = 0;
+
+        for (int i = 0; i < length; i++) {
+            unsigned char ch = (unsigned char)name[i];
+
+            if (ch >= 128) {
+                continue;
+            }
+
+            if (!isalnum(ch) && ch != ' ' && ch != '_' && ch != '-') {
+                invalid = 1;
+                break;
+            }
+        }
+
+        if (invalid) {
+            printf("Ошибка: обнаружены недопустимые символы.\n");
+            printf("Используйте буквы, цифры, пробел, дефис или подчёркивание.\n");
+            continue;
+        }
+
+        char reserved[100];
+        snprintf(reserved, sizeof(reserved), "%s", name);
+
+        for (int i = 0; reserved[i] != '\0'; i++) {
+            reserved[i] = (char)toupper((unsigned char)reserved[i]);
+        }
+
+        if (strcmp(reserved, "CON") == 0 ||
+            strcmp(reserved, "PRN") == 0 ||
+            strcmp(reserved, "AUX") == 0 ||
+            strcmp(reserved, "NUL") == 0 ||
+            (strlen(reserved) == 4 &&
+             (strncmp(reserved, "COM", 3) == 0 ||
+              strncmp(reserved, "LPT", 3) == 0) &&
+             reserved[3] >= '1' && reserved[3] <= '9')) {
+            printf("Ошибка: это имя зарезервировано системой Windows.\n");
+            continue;
+        }
+
+        snprintf(filename, sizeof(filename), "%s.txt", name);
+        break;
+    }
+
+    return saveMazeToFile(maze, rows, cols, filename);
+
+}
+
 void saveResults(int** maze, int rows, int cols,
                  int startRow, int startCol,
                  int finishRow, int finishCol,
@@ -504,9 +626,9 @@ int main() {
                 printf("\n");
             }
            
-            if (!saveMazeToFile(maze, rows, cols)) {
+           if (saveMazeUi(maze, rows, cols) == -1) {
                 freeMaze(maze, rows);
-                continue;
+                return 0;
             }
         }
 
@@ -565,9 +687,9 @@ int main() {
                 }
             }
 
-            if (!saveMazeToFile(maze, rows, cols)) {
+           if (saveMazeUi(maze, rows, cols) == -1) {
                 freeMaze(maze, rows);
-                continue;
+                return 0;
             }
         }
 

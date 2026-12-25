@@ -207,9 +207,10 @@ void freeMaze(int** maze, int rows) {
     free(maze);
 }
 
+
 int generatePerfectMaze(int** maze, int rows, int cols) {
-    int logicalRows = (rows + 1) / 2;
-    int logicalCols = (cols + 1) / 2;
+    int logicalRows = (rows + 1) / 2 + (rows % 2 == 0);
+    int logicalCols = (cols + 1) / 2 + (cols % 2 == 0);
 
     int* visited = (int*)calloc(logicalRows * logicalCols, sizeof(int));
 
@@ -223,13 +224,27 @@ int generatePerfectMaze(int** maze, int rows, int cols) {
         }
     }
 
+    auto getRow = [rows, logicalRows](int index) {
+        if (rows % 2 == 0 && index == logicalRows - 1) {
+            return rows - 1;
+        }
+        return index * 2;
+    };
+
+    auto getCol = [cols, logicalCols](int index) {
+        if (cols % 2 == 0 && index == logicalCols - 1) {
+            return cols - 1;
+        }
+        return index * 2;
+    };
+
     std::vector<std::pair<int, int>> stack;
 
     int startRow = 0;
     int startCol = 0;
 
-    visited[startRow * logicalCols + startCol] = 1;
-    maze[startRow * 2][startCol * 2] = 0;
+    visited[0] = 1;
+    maze[0][0] = 0;
 
     stack.push_back({startRow, startCol});
 
@@ -269,11 +284,28 @@ int generatePerfectMaze(int** maze, int rows, int cols) {
         int newRow = currentRow + dx[direction];
         int newCol = currentCol + dy[direction];
 
-        int wallRow = currentRow * 2 + dx[direction];
-        int wallCol = currentCol * 2 + dy[direction];
+        int physicalRow = getRow(currentRow);
+        int physicalCol = getCol(currentCol);
 
-        maze[wallRow][wallCol] = 0;
-        maze[newRow * 2][newCol * 2] = 0;
+        int nextPhysicalRow = getRow(newRow);
+        int nextPhysicalCol = getCol(newCol);
+
+        if (physicalRow != nextPhysicalRow) {
+            int step = (nextPhysicalRow > physicalRow) ? 1 : -1;
+
+            for (int i = physicalRow; i != nextPhysicalRow; i += step) {
+                maze[i][physicalCol] = 0;
+            }
+        }
+        else {
+            int step = (nextPhysicalCol > physicalCol) ? 1 : -1;
+
+            for (int j = physicalCol; j != nextPhysicalCol; j += step) {
+                maze[physicalRow][j] = 0;
+            }
+        }
+
+        maze[nextPhysicalRow][nextPhysicalCol] = 0;
 
         visited[newRow * logicalCols + newCol] = 1;
 
@@ -587,81 +619,177 @@ int getTxtFiles(std::vector<std::string>& files) {
 }
 
 
+
 int LoadMazeUi(int*** maze, int* rows, int* cols) {
-    while (1) {
-        std::vector<std::string> files;
+    int choice;
 
-        if (!getTxtFiles(files)) {
-            printf("Ошибка при поиске файлов.\n");
-            return -1;
-        }
+    printf("\n===== СПОСОБ ЗАГРУЗКИ ЛАБИРИНТА =====\n");
+    printf("1. Выбрать файл из списка\n");
+    printf("2. Ввести имя файла вручную\n");
+    printf("-1. Возврат в меню\n");
 
-        if (files.empty()) {
-            printf("В текущей папке нет TXT-файлов.\n");
-            return 0;
-        }
+    int inputResult = readInt("Выберите способ: ", &choice);
 
-        printf("\n===== ВЫБОР ФАЙЛА ДЛЯ ЗАГРУЗКИ =====\n");
-
-        for (int i = 0; i < (int)files.size(); i++) {
-            printf("%d. %s\n", i + 1, files[i].c_str());
-        }
-
-        printf("\nВведите номер файла или q для возврата в меню: ");
-
-        char buffer[100];
-
-        if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
-            return 0;
-        }
-
-        if (strchr(buffer, '\n') == NULL) {
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF);
-            printf("Ошибка: слишком длинный ввод.\n");
-            continue;
-        }
-
-        buffer[strcspn(buffer, "\n")] = '\0';
-
-        if (strcmp(buffer, "q") == 0 || strcmp(buffer, "Q") == 0) {
-            return 0;
-        }
-
-        char* end;
-        errno = 0;
-        long choice = strtol(buffer, &end, 10);
-
-        while (isspace((unsigned char)*end)) {
-            end++;
-        }
-
-        if (errno == ERANGE || end == buffer || *end != '\0' ||
-            choice < 1 || choice > (long)files.size()) {
-            printf("Ошибка: выберите номер из списка или введите q.\n");
-            continue;
-        }
-
-        const char* filename = files[choice - 1].c_str();
-
-        int result = loadMazeFromFile(maze, rows, cols, filename);
-
-        if (result == 1) {
-            printf("Лабиринт успешно загружен из файла %s.\n", filename);
-            printf("Размер лабиринта: %d строк x %d столбцов.\n",
-                   *rows, *cols);
-            return 1;
-        }
-
-        if (result == -2) {
-            return -2;
-        }
-
-        printf("Файл %s не содержит корректную матрицу лабиринта.\n",
-               filename);
-        printf("Попробуйте выбрать другой файл или введите q.\n");
+    if (inputResult == -1) {
+        return 0;
     }
+
+    if (inputResult != 1 || (choice != 1 && choice != 2)) {
+        printf("Ошибка: выберите 1 или 2.\n");
+        return 0;
+    }
+
+    
+    if (choice == 1) {
+        while (1) {
+            std::vector<std::string> files;
+
+            if (!getTxtFiles(files)) {
+                printf("Ошибка при поиске файлов.\n");
+                return -1;
+            }
+
+            if (files.empty()) {
+                printf("В текущей папке нет TXT-файлов.\n");
+                return 0;
+            }
+
+            printf("\n===== ВЫБОР ФАЙЛА ДЛЯ ЗАГРУЗКИ =====\n");
+
+            for (int i = 0; i < (int)files.size(); i++) {
+                printf("%d. %s\n", i + 1, files[i].c_str());
+            }
+
+            printf("\nВведите номер файла или q для возврата: ");
+
+            char buffer[100];
+
+            if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
+                return 0;
+            }
+
+            if (strchr(buffer, '\n') == NULL) {
+                int c;
+                while ((c = getchar()) != '\n' && c != EOF);
+                printf("Ошибка: слишком длинный ввод.\n");
+                continue;
+            }
+
+            buffer[strcspn(buffer, "\n")] = '\0';
+
+            if (strcmp(buffer, "q") == 0 || strcmp(buffer, "Q") == 0) {
+                return 0;
+            }
+
+            char* end;
+            errno = 0;
+            long fileChoice = strtol(buffer, &end, 10);
+
+            while (isspace((unsigned char)*end)) {
+                end++;
+            }
+
+            if (errno == ERANGE || end == buffer || *end != '\0' ||
+                fileChoice < 1 || fileChoice > (long)files.size()) {
+                printf("Ошибка: выберите номер из списка или введите q.\n");
+                continue;
+            }
+
+            const char* filename = files[fileChoice - 1].c_str();
+
+            int result = loadMazeFromFile(maze, rows, cols, filename);
+
+            if (result == 1) {
+                printf("Лабиринт успешно загружен из файла %s.\n", filename);
+                printf("Размер лабиринта: %d строк x %d столбцов.\n",
+                       *rows, *cols);
+                return 1;
+            }
+
+            if (result == -2) {
+                return -2;
+            }
+
+            printf("Файл %s не содержит корректную матрицу лабиринта.\n",
+                   filename);
+            printf("Попробуйте выбрать другой файл или введите q.\n");
+        }
+    }
+
+  
+    if (choice == 2) {
+        while (1) {
+            char filename[256];
+
+            printf("\n===== РУЧНАЯ ЗАГРУЗКА ЛАБИРИНТА =====\n");
+            printf("Введите имя файла вместе с расширением .txt.\n");
+            printf("Например: my_maze.txt\n");
+            printf("Введите q для возврата в меню.\n");
+            printf("Имя файла: ");
+
+            if (fgets(filename, sizeof(filename), stdin) == NULL) {
+                return 0;
+            }
+
+            if (strchr(filename, '\n') == NULL) {
+                int c;
+                while ((c = getchar()) != '\n' && c != EOF);
+                printf("Ошибка: имя файла слишком длинное.\n");
+                continue;
+            }
+
+            filename[strcspn(filename, "\n")] = '\0';
+
+            if (strcmp(filename, "q") == 0 || strcmp(filename, "Q") == 0) {
+                return 0;
+            }
+
+            int length = strlen(filename);
+
+            if (length < 5 ||
+                filename[length - 4] != '.' ||
+                tolower((unsigned char)filename[length - 3]) != 't' ||
+                tolower((unsigned char)filename[length - 2]) != 'x' ||
+                tolower((unsigned char)filename[length - 1]) != 't') {
+                printf("Ошибка: укажите имя файла с расширением .txt.\n");
+                continue;
+            }
+
+            int invalid = 0;
+
+            for (int i = 0; i < length; i++) {
+                if (filename[i] == '/' || filename[i] == '\\') {
+                    invalid = 1;
+                    break;
+                }
+            }
+
+            if (invalid) {
+                printf("Ошибка: вводить нужно только имя файла без пути.\n");
+                continue;
+            }
+
+            int result = loadMazeFromFile(maze, rows, cols, filename);
+
+            if (result == 1) {
+                printf("Лабиринт успешно загружен из файла %s.\n", filename);
+                printf("Размер лабиринта: %d строк x %d столбцов.\n",
+                       *rows, *cols);
+                return 1;
+            }
+
+            if (result == -2) {
+                return -2;
+            }
+
+            printf("Не удалось загрузить файл %s.\n", filename);
+            printf("Проверьте имя файла и попробуйте снова.\n");
+        }
+    }
+
+    return 0;
 }
+
 
 
 int main() {
@@ -732,15 +860,6 @@ int main() {
                 continue;
             }
 
-            printf("\nСгенерированный лабиринт:\n");
-
-            for (int i = 0; i < rows; i++) {
-                for (int j = 0; j < cols; j++) {
-                    printf("%d ", maze[i][j]);
-                }
-                printf("\n");
-            }
-
             if (saveMazeUi(maze, rows, cols) == -1) {
                 freeMaze(maze, rows);
                 return 0;
@@ -792,15 +911,6 @@ int main() {
                 }
             }
 
-            printf("\nИсходный лабиринт:\n");
-
-            for (int i = 0; i < rows; i++) {
-                for (int j = 0; j < cols; j++) {
-                    printf("%d ", maze[i][j]);
-                }
-                printf("\n");
-            }
-
             if (saveMazeUi(maze, rows, cols) == -1) {
                 freeMaze(maze, rows);
                 return 0;
@@ -819,46 +929,35 @@ int main() {
                 printf("Возврат к выбору способа задания лабиринта.\n");
                 continue;
             }
-
-            printf("Лабиринт успешно загружен.\n");
-            printf("Размер лабиринта: %d строк x %d столбцов.\n", rows, cols);
-        }
-
-        printf("\nИсходный лабиринт:\n");
-
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < cols; j++) {
-                printf("%d ", maze[i][j]);
-            }
-            printf("\n");
         }
 
         startRow = 0;
+        startCol = 0;
         finishRow = rows - 1;
-
-        result = readInt("Введите начальный столбец: ", &startCol);
-
-        if (result != 1 || startCol <= 0 || startCol > cols) {
-            printf("Ошибка координат.\n");
-            freeMaze(maze, rows);
-            continue;
-        }
-
-        result = readInt("Введите конечный столбец: ", &finishCol);
-
-        if (result != 1 || finishCol <= 0 || finishCol > cols) {
-            printf("Ошибка координат.\n");
-            freeMaze(maze, rows);
-            continue;
-        }
-
-        startCol--;
-        finishCol--;
+        finishCol = cols - 1;
 
         maze[startRow][startCol] = 0;
         maze[finishRow][finishCol] = 0;
 
         int pathLength = -1;
+
+        printf("\nИсходный лабиринт:\n");
+
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                if (i == startRow && j == startCol) {
+                    printf("S ");
+                }
+                else if (i == finishRow && j == finishCol) {
+                    printf("F ");
+                }
+                else {
+                    printf("%d ", maze[i][j]);
+                }
+            }
+
+            printf("\n");
+        }
 
         auto startTime = std::chrono::high_resolution_clock::now();
 
@@ -877,19 +976,24 @@ int main() {
             ).count();
 
         if (pathResult == -1) {
-            printf("Ошибка выделения памяти для алгоритма.\n");
+            printf("\nОшибка выделения памяти для алгоритма.\n");
         }
         else if (pathResult == 0) {
-            printf("Путь не найден.\n");
+            printf("\nПуть не найден.\n");
         }
         else {
-            printf("Кратчайший путь найден!\n");
+            printf("\nКратчайший путь найден!\n");
             printf("Длина пути: %d шагов\n", pathLength);
         }
 
         printf("Время выполнения алгоритма: %.6f мс\n", executionTime);
 
-        printf("\nЛабиринт:\n");
+        if (pathResult == 1) {
+            printf("\nЛабиринт после прохождения:\n");
+        }
+        else {
+            printf("\nЛабиринт после выполнения алгоритма:\n");
+        }
 
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < cols; j++) {
